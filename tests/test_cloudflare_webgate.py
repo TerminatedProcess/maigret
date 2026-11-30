@@ -301,3 +301,60 @@ async def test_flaresolverr_proxy_dict_with_credentials(httpserver):
     await c.check()
     proxy = captured["body"]["proxy"]
     assert proxy == {"url": "http://proxy.example:3128", "username": "u", "password": "p"}
+
+
+def _fs_config(httpserver):
+    return {
+        "modules": [{"name": "fs", "method": "json_api", "url": httpserver.url_for("/v1")}],
+        "session_prefix": "test",
+    }
+
+
+def _fs_ok_200(httpserver, body="<html>Page not found</html>"):
+    # FlareSolverr 3.x reports status 200 even when the page is a real 404.
+    httpserver.expect_request("/v1", method="POST").respond_with_json({
+        "status": "ok",
+        "solution": {
+            "status": 200,
+            "response": body,
+            "url": httpserver.url_for("/u/nobody"),
+            "userAgent": "UA-from-solver",
+            "cookies": [{"name": "cf_clearance", "value": "tok"}],
+        },
+    })
+
+
+@pytest.mark.asyncio
+async def test_status_check_replays_to_get_real_status(httpserver):
+    _fs_ok_200(httpserver)
+    httpserver.expect_request(
+        "/u/nobody", headers={"User-Agent": "UA-from-solver"}
+    ).respond_with_data("<html>nope</html>", status=404)
+    c = CloudflareWebgateChecker(logger=Mock(), config=_fs_config(httpserver), check_type="status_code")
+    c.prepare(url=httpserver.url_for("/u/nobody"), timeout=5)
+    body, status, err = await c.check()
+    assert err is None
+    assert status == 404  # real status, not the solver's synthetic 200
+
+
+@pytest.mark.asyncio
+async def test_status_check_unknown_when_replay_blocked(httpserver):
+    _fs_ok_200(httpserver)
+    httpserver.expect_request("/u/nobody").respond_with_data(
+        "<html>Just a moment...</html>", status=403, headers={"cf-mitigated": "challenge"}
+    )
+    c = CloudflareWebgateChecker(logger=Mock(), config=_fs_config(httpserver), check_type="status_code")
+    c.prepare(url=httpserver.url_for("/u/nobody"), timeout=5)
+    body, status, err = await c.check()
+    assert err is not None  # UNKNOWN rather than a false CLAIMED
+
+
+@pytest.mark.asyncio
+async def test_message_check_keeps_solver_body(httpserver):
+    _fs_ok_200(httpserver, body="<html>profile of nobody</html>")
+    c = CloudflareWebgateChecker(logger=Mock(), config=_fs_config(httpserver), check_type="message")
+    c.prepare(url=httpserver.url_for("/u/nobody"), timeout=5)
+    body, status, err = await c.check()
+    assert err is None
+    assert status == 200
+    assert "profile of nobody" in body

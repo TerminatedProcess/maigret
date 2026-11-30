@@ -547,6 +547,12 @@ class CloudflareWebgateChecker(CheckerBase):
             self._modules.append(module)
         if not self._modules:
             raise ValueError("CloudflareWebgateChecker requires at least one module")
+        # Check types that decide CLAIMED from the HTTP status. Solvers can't be
+        # trusted for that: FlareSolverr 3.x reports 200 for real 404 pages, and
+        # url_rewrite synthesizes 200. A 2xx from a solver is re-verified.
+        self.check_type = kwargs.get('check_type')
+        self._solved_cookies: Dict[str, str] = {}
+        self._solved_user_agent: Optional[str] = None
         # Session ID is computed per-request from the target host. Sharing a
         # single session across hosts caused FlareSolverr to break in
         # practice (TLS state / cookies leaking between domains), so each
@@ -601,6 +607,9 @@ class CloudflareWebgateChecker(CheckerBase):
                 attempts.append(f"{module_name}:unknown-method")
                 continue
             body, status, err = result
+            if err is None and self._status_needs_replay(status):
+                result = await self._replay_for_real_status()
+                body, status, err = result
             if err is None:
                 return result
             last_error = err
@@ -641,6 +650,48 @@ class CloudflareWebgateChecker(CheckerBase):
                 f"Is the solver running at {primary_url}? (hint: {start_hint})"
             )
         return None, 0, CheckError("Webgate unavailable", desc)
+
+    def _status_needs_replay(self, status: int) -> bool:
+        return self.check_type in ("status_code", "response_url") and 200 <= status < 300
+
+    async def _replay_for_real_status(
+        self,
+    ) -> Tuple[Optional[str], int, Optional[CheckError]]:
+        """Re-request the URL directly with the solver's clearance cookies and
+        User-Agent to learn the real HTTP status. If Cloudflare still blocks
+        the direct request, report an error (UNKNOWN) instead of a false 200."""
+        headers = dict(self.headers or {})
+        if self._solved_user_agent:
+            headers["User-Agent"] = self._solved_user_agent
+        method = self.method.lower() if self.method else "get"
+        if method not in ("get", "head"):
+            method = "get"
+        timeout = int(self.timeout) if self.timeout else 30
+        try:
+            async with ClientSession(cookies=self._solved_cookies) as session:
+                async with session.request(
+                    method,
+                    self.url,
+                    headers=headers,
+                    allow_redirects=self.allow_redirects,
+                    timeout=timeout,
+                ) as resp:
+                    status = resp.status
+                    text = await resp.text(errors="replace")
+                    mitigated = resp.headers.get("cf-mitigated")
+        except Exception as e:
+            self.logger.debug(e, exc_info=True)
+            return None, 0, CheckError(
+                "Webgate", f"real HTTP status unavailable (replay failed: {e})"
+            )
+        cf_markers = ("Just a moment", "_cf_chl_opt", "challenges.cloudflare.com")
+        if mitigated or (status in (403, 503) and any(m in text for m in cf_markers)):
+            return None, 0, CheckError(
+                "Webgate",
+                "real HTTP status unavailable (direct replay still challenged)",
+            )
+        self.logger.info(f"Webgate replay: url={self.url} real status={status}")
+        return text, status, None
 
     async def _check_flaresolverr(
         self, module: Dict[str, Any]
@@ -696,6 +747,12 @@ class CloudflareWebgateChecker(CheckerBase):
         solution = data.get("solution") or {}
         upstream_status = int(solution.get("status") or 0)
         response_text = solution.get("response") or ""
+        self._solved_user_agent = solution.get("userAgent")
+        self._solved_cookies = {
+            c["name"]: c.get("value", "")
+            for c in solution.get("cookies") or []
+            if isinstance(c, dict) and c.get("name")
+        }
 
         # Diagnostic: warn if FlareSolverr returned the CF challenge page
         # itself (challenge not fully solved) rather than the real content.
@@ -1034,7 +1091,9 @@ def make_site_result(
     needs_impersonation = 'tls_fingerprint' in site.protection
 
     if needs_webgate:
-        checker = CloudflareWebgateChecker(logger=logger, config=cf_bypass)
+        checker = CloudflareWebgateChecker(
+            logger=logger, config=cf_bypass, check_type=site.check_type
+        )
         logger.info(
             f"Using Cloudflare webgate for {site.name} "
             f"(protection: {list(site.protection)})"
