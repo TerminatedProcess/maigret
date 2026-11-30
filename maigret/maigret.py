@@ -1220,7 +1220,7 @@ async def main():
             md_report = generate_markdown_report(report_context, run_info=run_info)
 
             try:
-                await get_ai_analysis(
+                analysis = await get_ai_analysis(
                     api_key=api_key,
                     markdown_report=md_report,
                     model=args.ai_model,
@@ -1230,6 +1230,13 @@ async def main():
                 )
             except Exception as e:
                 query_notify.warning(f'AI analysis failed: {e}')
+            else:
+                # Keep the analysis next to the other reports (used by the UI).
+                filename = report_filepath_tpl.format(
+                    username=username.replace('/', '_'), postfix='_ai.md'
+                )
+                with open(filename, 'w', encoding='utf-8') as f:
+                    f.write(analysis)
 
     save_activation_cache(db, activation_baseline, logger)
 
