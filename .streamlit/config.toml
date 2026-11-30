@@ -1,0 +1,24 @@
+# Theme for ui/app.py (run from the project root by the `ui` salias)
+[theme]
+base = "dark"
+primaryColor = "#3a6bd6"
+backgroundColor = "#101318"
+secondaryBackgroundColor = "#181d24"
+textColor = "#e4e8ee"
+linkColor = "#8fb1ff"
+borderColor = "#262d36"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+dataframeHeaderBackgroundColor = "#181d24"
+codeBackgroundColor = "#0b0e12"
+
+[theme.sidebar]
+backgroundColor = "#0c0f13"
+secondaryBackgroundColor = "#151a21"
+borderColor = "#20262e"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
