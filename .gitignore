@@ -22,6 +22,7 @@ src/
 
 # Output files, except requirements.txt
 *.txt
+!.salias_help.txt
 !requirements.txt
 
 # Comma-Separated Values (CSV) Reports

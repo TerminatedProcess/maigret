@@ -1,0 +1,22 @@
+PYTHON ENVIRONMENT (PYTHON_VERSION) - rmenv, mkenv, install
+
+RUN
+  run <user>        Search only this username (no recursion)
+  runall <user>     Also follow usernames found on profiles;
+                    skips IDs listed in .maigret_ignore
+  runcf <user>      run + Cloudflare bypass (expect false positives)
+  runvpn <user>     Same as run, through the VPN Revolver tunnel
+  flaresolverr_up   Start (or recreate) the FlareSolverr container
+  llm_up            Ensure llama.cpp is up (applies its dashboard preset)
+  (run / runall call llm_up first)
+  ui                Streamlit app on :8511 (search, options, history)
+  web [port]        Start the web UI (default port 5000)
+
+DEV
+  tests [args]      Run pytest
+  lint              flake8 + mypy
+  fmt               Format with black
+  clean             Remove reports, htmlcov, dist
+
+DEPLOY
+  deploy            Install the maigret CLI with uv tool

@@ -1,0 +1,118 @@
+# Maigret - Project aliases and functions
+# All commands defined here, sourced by .salias
+# Run 'help' to see all available commands
+
+# ── Environment ──
+set -gx ENV_NAME '.venv'
+set -gx PYTHON_VERSION '3.13'
+
+# ── Python Environment ──
+alias rmenv='rm -rf .envrc $ENV_NAME; exit'
+alias mkenv='mkuv $ENV_NAME $PYTHON_VERSION'
+function install
+    clear
+    # Editable install + the poetry "dev" group (uv pip doesn't read poetry groups)
+    uv pip install -e '.[pdf]'
+    uv pip install flake8 pytest pytest-asyncio pytest-cov pytest-httpserver \
+        pytest-rerunfailures mypy black coverage tuna
+    uv pip install streamlit
+end
+
+# ── Help ──
+# Relative path: .salias_f is always sourced with the project dir as PWD.
+function help
+    clear
+    sed "s/PYTHON_VERSION/$PYTHON_VERSION/" ./.salias_help.txt
+end
+
+# ── Run ──
+# Cloudflare bypass is opt-in (runcf): FlareSolverr reports HTTP 200 for
+# 404 pages, so status_code-checked sites become false positives.
+# Make sure the FlareSolverr container exists, is running, and answers.
+# Recreates it if it was deleted.
+function flaresolverr_up
+    set -l url http://127.0.0.1:8191/
+    curl -s -m1 -o /dev/null $url; and return 0
+    if docker container inspect flaresolverr >/dev/null 2>&1
+        echo "Starting FlareSolverr container..."
+        docker start flaresolverr >/dev/null; or return 1
+    else
+        echo "FlareSolverr container missing — creating it..."
+        docker run -d --name flaresolverr --restart unless-stopped \
+            -p 127.0.0.1:8191:8191 ghcr.io/flaresolverr/flaresolverr:latest >/dev/null; or return 1
+    end
+    for i in (seq 30)
+        curl -s -m1 -o /dev/null $url; and return 0
+        sleep 1
+    end
+    echo "FlareSolverr did not come up; not running"
+    return 1
+end
+# Make sure the local LLM (llama.cpp, via the :8892 gateway) is up.
+# If llama-cpp isn't running, apply the "llama.cpp" Service Dashboard preset
+# (whole-fleet layout: it also stops what that preset has off).
+function llm_up
+    if systemctl --user -q is-active llama-cpp
+        and curl -s -m2 -o /dev/null -f http://127.0.0.1:8892/health
+        return 0
+    end
+    echo "Applying the llama.cpp preset..."
+    curl -s -m60 -o /dev/null -f -X POST http://127.0.0.1:8090/api/presets/apply \
+        -H 'content-type: application/json' -d '{"label": "llama.cpp"}'
+    or begin
+        echo "Could not apply the llama.cpp preset (is the Service Dashboard on :8090 up?)"
+        return 1
+    end
+    for i in (seq 120)
+        curl -s -m2 -o /dev/null -f http://127.0.0.1:8892/health; and return 0
+        sleep 1
+    end
+    echo "llama.cpp did not come up within 2 minutes"
+    return 1
+end
+# Search only the given username(s); threaded DNS avoids aiodns failures
+function run
+    llm_up
+    python -m maigret --no-recursion --dns-resolver threaded $argv
+end
+# Same as run, plus Cloudflare bypass via FlareSolverr (expect false positives)
+function runcf
+    flaresolverr_up; or return 1
+    run --cloudflare-bypass $argv
+end
+# Same as run, through the VPN Revolver tunnel (fails if the tunnel is down)
+function runvpn
+    run --proxy socks5://10.200.0.2:1080 $argv
+end
+# Follow usernames found on profiles, skipping IDs listed in .maigret_ignore
+function runall
+    set -l ignore
+    if test -f ./.maigret_ignore
+        for id in (string trim < ./.maigret_ignore | string match -rv '^(#|$)')
+            set -a ignore --ignore-ids $id
+        end
+    end
+    llm_up
+    python -m maigret --dns-resolver threaded $ignore $argv
+end
+function web
+    python -m maigret --web $argv
+end
+# Streamlit front end (ui/app.py): search, options, clickable history
+function ui
+    streamlit run ui/app.py --server.port 8511 --server.address 127.0.0.1 \
+        --browser.gatherUsageStats false --client.toolbarMode minimal $argv
+end
+
+# ── Dev ──
+# 'test' is reserved in fish
+function tests
+    pytest tests $argv
+end
+alias lint='make lint'
+alias fmt='make format'
+alias clean='make clean'
+
+# ── Deploy ──
+# Install the maigret CLI onto this machine (~/.local/bin)
+alias deploy='uv tool install --force .'
