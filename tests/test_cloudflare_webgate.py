@@ -1,3 +1,4 @@
+import asyncio
 """Tests for the Cloudflare webgate config + checker."""
 
 import json
@@ -200,28 +201,31 @@ async def test_mixed_failure_modes_keep_generic_summary(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_session_is_scoped_per_host(httpserver):
-    seen_sessions = []
+async def test_flaresolverr_concurrency_is_capped(httpserver):
+    import threading, time
+
+    lock = threading.Lock()
+    state = {"now": 0, "peak": 0}
 
     def handler(request):
-        seen_sessions.append(request.get_json()["session"])
+        with lock:
+            state["now"] += 1
+            state["peak"] = max(state["peak"], state["now"])
+        time.sleep(0.05)
+        with lock:
+            state["now"] -= 1
         return {"status": "ok", "solution": {"status": 200, "response": "", "url": "x"}}
 
     httpserver.expect_request("/v1", method="POST").respond_with_handler(handler)
-    config = {"modules": [{"name": "fs", "method": "json_api", "url": httpserver.url_for("/v1")}]}
-    c = CloudflareWebgateChecker(logger=Mock(), config=config)
+    module = {"name": "fs", "method": "json_api", "url": httpserver.url_for("/v1"), "max_concurrent": 2}
 
-    c.prepare(url="https://patreon.com/foo", timeout=5)
-    await c.check()
-    c.prepare(url="https://patreon.com/bar", timeout=5)
-    await c.check()
-    c.prepare(url="https://lomography.com/baz", timeout=5)
-    await c.check()
+    async def one(i):
+        c = CloudflareWebgateChecker(logger=Mock(), config={"modules": [module]})
+        c.prepare(url=f"https://site{i}.example/u", timeout=5)
+        return await c.check()
 
-    assert seen_sessions[0] == seen_sessions[1], "same host -> same session"
-    assert seen_sessions[0] != seen_sessions[2], "different host -> different session"
-    assert "patreon.com" in seen_sessions[0]
-    assert "lomography.com" in seen_sessions[2]
+    await asyncio.gather(*(one(i) for i in range(8)))
+    assert state["peak"] <= 2
 
 
 @pytest.mark.asyncio
@@ -240,7 +244,8 @@ async def test_flaresolverr_request_body_shape(httpserver):
     body = captured["body"]
     assert body["cmd"] == "request.get"
     assert body["url"] == "https://site/page"
-    assert body["session"].startswith("maigret-")
+    # Named sessions keep Chrome alive in FlareSolverr; never send one.
+    assert "session" not in body
     # userAgent was removed in FlareSolverr v2; the impersonated browser's
     # own UA must be used to keep TLS+UA consistent.
     assert "userAgent" not in body

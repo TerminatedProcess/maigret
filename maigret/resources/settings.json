@@ -73,6 +73,7 @@
                 "method": "json_api",
                 "url": "http://localhost:8191/v1",
                 "max_timeout_ms": 60000,
+                "max_concurrent": 3,
                 "comment": "FlareSolverr (https://github.com/FlareSolverr/FlareSolverr). docker run -d -p 8191:8191 ghcr.io/flaresolverr/flaresolverr:latest"
             },
             {

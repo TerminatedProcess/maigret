@@ -7,6 +7,7 @@ import random
 import re
 import ssl
 import sys
+import weakref
 from http.cookiejar import MozillaCookieJar
 from typing import Any, Dict, List, Optional, Tuple
 from unittest.mock import Mock
@@ -150,7 +151,8 @@ def build_cloudflare_bypass_config(
         ``name``, ``method`` (``json_api`` for FlareSolverr, ``url_rewrite``
         for CloudflareBypassForScraping), and a method-specific ``url`` plus
         optional ``max_timeout_ms``.
-      - ``session_prefix``: prefix for FlareSolverr session reuse.
+      - ``session_prefix``: unused (FlareSolverr sessions are no longer
+        created); kept for settings compatibility.
     """
     raw = {}
     if settings_obj is not None:
@@ -534,7 +536,11 @@ class CloudflareWebgateChecker(CheckerBase):
       check types degrade to "200 if HTML returned, AVAILABLE otherwise".
     """
 
-    SESSION_PREFIX_DEFAULT = "maigret"
+    # FlareSolverr launches a full headless Chrome (~300 MB) per request.
+    # Unbounded, a search opens dozens at once and exhausts RAM, so requests
+    # are capped per event loop (override with module ``max_concurrent``).
+    MAX_CONCURRENT_DEFAULT = 3
+    _semaphores: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -553,28 +559,12 @@ class CloudflareWebgateChecker(CheckerBase):
         self.check_type = kwargs.get('check_type')
         self._solved_cookies: Dict[str, str] = {}
         self._solved_user_agent: Optional[str] = None
-        # Session ID is computed per-request from the target host. Sharing a
-        # single session across hosts caused FlareSolverr to break in
-        # practice (TLS state / cookies leaking between domains), so each
-        # host gets its own Chrome instance.
-        self._session_prefix = (
-            f"{config.get('session_prefix', self.SESSION_PREFIX_DEFAULT)}-{os.getpid()}"
-        )
         self.url = None
         self.headers = None
         self.allow_redirects = True
         self.timeout = 0
         self.method = 'get'
         self.payload = None
-
-    @property
-    def session_id(self) -> str:
-        """FlareSolverr session ID, scoped per target host."""
-        from urllib.parse import urlparse
-
-        host = urlparse(self.url or "").hostname or "default"
-        host_safe = re.sub(r"[^a-zA-Z0-9.-]", "_", host)
-        return f"{self._session_prefix}-{host_safe}"
 
     def prepare(self, url, headers=None, allow_redirects=True, timeout=0, method='get', payload=None, encoding=None):
         self.url = url
@@ -693,6 +683,15 @@ class CloudflareWebgateChecker(CheckerBase):
         self.logger.info(f"Webgate replay: url={self.url} real status={status}")
         return text, status, None
 
+    @classmethod
+    def _limit(cls, module: Dict[str, Any]) -> asyncio.Semaphore:
+        loop = asyncio.get_running_loop()
+        sem = cls._semaphores.get(loop)
+        if sem is None:
+            limit = int(module.get('max_concurrent', cls.MAX_CONCURRENT_DEFAULT))
+            sem = cls._semaphores[loop] = asyncio.Semaphore(max(1, limit))
+        return sem
+
     async def _check_flaresolverr(
         self, module: Dict[str, Any]
     ) -> Tuple[Optional[str], int, Optional[CheckError]]:
@@ -705,7 +704,8 @@ class CloudflareWebgateChecker(CheckerBase):
             "cmd": cmd,
             "url": self.url,
             "maxTimeout": max_timeout_ms,
-            "session": self.session_id,
+            # No "session": a named session keeps its Chrome alive until
+            # destroyed; without one FlareSolverr closes it after the request.
         }
 
         proxy = module.get('proxy')
@@ -724,7 +724,7 @@ class CloudflareWebgateChecker(CheckerBase):
         timeout = max(int(self.timeout) if self.timeout else 30, max_timeout_ms / 1000 + 5)
 
         try:
-            async with ClientSession() as session:
+            async with self._limit(module), ClientSession() as session:
                 async with session.post(
                     endpoint, json=body, timeout=timeout
                 ) as resp:
