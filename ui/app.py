@@ -27,6 +27,9 @@ RUNS = REPO / "reports" / "ui"
 TRASH = RUNS / ".trash"
 VPN_PROXY = "socks5://10.200.0.2:1080"
 LOG_TAIL = 40
+PREFS = RUNS / "prefs.json"
+DEFAULT_PREFS = {"follow": False, "all_sites": False, "cloudflare": False, "vpn": False,
+                 "ai": True, "top_sites": 500}
 
 st.set_page_config(page_title="maigret", page_icon=":material/person_search:", layout="wide")
 
@@ -544,19 +547,34 @@ running = "job" in st.session_state
 with st.sidebar:
     st.html('<div class="brand">maigret<span>LOOK UP A USERNAME</span></div>'
             '<div class="label">OPTIONS</div>')
+    if "opt_ai" not in st.session_state:  # first run of this browser session: restore saved options
+        try:
+            saved = json.loads(PREFS.read_text())
+        except (OSError, json.JSONDecodeError):
+            saved = {}
+        for k, v in DEFAULT_PREFS.items():
+            st.session_state[f"opt_{k}"] = type(v)(saved.get(k, v))
+    for k in DEFAULT_PREFS:  # keep hidden widgets' values (Top sites under "All sites") alive
+        st.session_state[f"opt_{k}"] = st.session_state[f"opt_{k}"]
     opts = {
-        "follow": st.checkbox("Follow found usernames", disabled=running,
+        "follow": st.checkbox("Follow found usernames", disabled=running, key="opt_follow",
                               help="Also search usernames found on profiles; skips IDs in .maigret_ignore"),
-        "all_sites": st.checkbox("All sites (slow)", disabled=running),
-        "top_sites": 500,
-        "cloudflare": st.checkbox("Cloudflare bypass", disabled=running,
+        "all_sites": st.checkbox("All sites (slow)", disabled=running, key="opt_all_sites"),
+        "top_sites": st.session_state.opt_top_sites,
+        "cloudflare": st.checkbox("Cloudflare bypass", disabled=running, key="opt_cloudflare",
                                   help="Uses FlareSolverr and starts it if needed"),
-        "vpn": st.checkbox("Through VPN Revolver", disabled=running, help=VPN_PROXY),
-        "ai": st.checkbox("Local AI analysis", value=True, disabled=running,
+        "vpn": st.checkbox("Through VPN Revolver", disabled=running, key="opt_vpn", help=VPN_PROXY),
+        "ai": st.checkbox("Local AI analysis", disabled=running, key="opt_ai",
                           help="llama.cpp via :8892; applies its preset if needed"),
     }
     if not opts["all_sites"]:
-        opts["top_sites"] = st.number_input("Top sites", 50, 5000, 500, step=50, disabled=running)
+        opts["top_sites"] = st.number_input("Top sites", 50, 5000, step=50, disabled=running,
+                                            key="opt_top_sites")
+    prefs = {k: st.session_state[f"opt_{k}"] for k in DEFAULT_PREFS}
+    if st.session_state.get("_saved_prefs") != prefs:
+        PREFS.parent.mkdir(parents=True, exist_ok=True)
+        PREFS.write_text(json.dumps(prefs, indent=2))
+        st.session_state._saved_prefs = prefs
 
     st.html('<div class="label">HISTORY</div>')
     runs = sorted((p for p in RUNS.iterdir() if p.is_dir() and not p.name.startswith(".")),
