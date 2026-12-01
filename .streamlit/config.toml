@@ -1,21 +1,45 @@
-# Theme for ui/app.py (run from the project root by the `ui` salias)
+# Theme for ui/app.py (run from the project root by the `ui` salias).
+# World: the telephone directory. Directory yellow owns the sidebar, ink on a
+# neutral page grey, one red for state stamps. Archivo (self-hosted, variable
+# width) for everything; condensed widths are set in ui/app.py's CSS.
 [theme]
-base = "dark"
-primaryColor = "#3a6bd6"
-backgroundColor = "#101318"
-secondaryBackgroundColor = "#181d24"
-textColor = "#e4e8ee"
-linkColor = "#8fb1ff"
-borderColor = "#262d36"
+base = "light"
+primaryColor = "#141414"
+backgroundColor = "#f3f2ee"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#141414"
+linkColor = "#141414"
+linkUnderline = true
+borderColor = "#141414"
 showWidgetBorder = true
-baseRadius = "0.5rem"
-dataframeHeaderBackgroundColor = "#181d24"
-codeBackgroundColor = "#0b0e12"
+baseRadius = "none"
+buttonRadius = "none"
+redColor = "#c8321f"
+font = "Archivo, sans-serif"
+headingFont = "Archivo, sans-serif"
+baseFontSize = 15
+dataframeHeaderBackgroundColor = "#f5c400"
+codeBackgroundColor = "#ffffff"
+
+[[theme.fontFaces]]
+family = "Archivo"
+url = "app/static/fonts/archivo-latin.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Archivo"
+url = "app/static/fonts/archivo-latin-ext.woff2"
+weight = "100 900"
+unicodeRange = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF"
 
 [theme.sidebar]
-backgroundColor = "#0c0f13"
-secondaryBackgroundColor = "#151a21"
-borderColor = "#20262e"
+backgroundColor = "#f5c400"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#141414"
+borderColor = "#141414"
+
+[server]
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false

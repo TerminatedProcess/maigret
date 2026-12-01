@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "title": "Design System: maigret",
+  "extensions": {
+    "colorMeta": {
+      "directory-ink": {
+        "role": "primary",
+        "displayName": "Directory Ink",
+        "canonical": "oklch(19.1% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "directory-yellow": {
+        "role": "primary",
+        "displayName": "Directory Yellow",
+        "canonical": "oklch(84.0% 0.172 90.4)",
+        "tonalRamp": [
+          "#160800",
+          "#382200",
+          "#5e3f00",
+          "#875f00",
+          "#af8200",
+          "#cfa932",
+          "#edce77",
+          "#ffeda7"
+        ]
+      },
+      "stamp-red": {
+        "role": "secondary",
+        "displayName": "Stamp Red",
+        "canonical": "oklch(54.9% 0.189 30.8)",
+        "tonalRamp": [
+          "#230000",
+          "#4e0400",
+          "#7e1a0e",
+          "#b23221",
+          "#e2533e",
+          "#ff8671",
+          "#ffb29f",
+          "#ffd6c5"
+        ]
+      },
+      "stamp-red-deep": {
+        "role": "secondary",
+        "displayName": "Stamp Red Deep",
+        "canonical": "#a82615",
+        "tonalRamp": [
+          "#230000",
+          "#4e0400",
+          "#7e1a0e",
+          "#b23221",
+          "#e2533e",
+          "#ff8671",
+          "#ffb29f",
+          "#ffd6c5"
+        ]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover",
+        "canonical": "#2b2b2b",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "page-grey": {
+        "role": "neutral",
+        "displayName": "Page Grey",
+        "canonical": "oklch(96.1% 0.005 95.1)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272625",
+          "#464543",
+          "#676663",
+          "#8a8986",
+          "#afaeab",
+          "#d1d1ce",
+          "#efeeec"
+        ]
+      },
+      "data-white": {
+        "role": "neutral",
+        "displayName": "Data White",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "meta-grey": {
+        "role": "neutral",
+        "displayName": "Meta Grey",
+        "canonical": "oklch(34.8% 0.007 95.3)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272624",
+          "#464542",
+          "#676662",
+          "#8a8985",
+          "#afaeaa",
+          "#d2d1ce",
+          "#efeeec"
+        ]
+      },
+      "sub-grey": {
+        "role": "neutral",
+        "displayName": "Sub Grey",
+        "canonical": "oklch(38.3% 0.012 93.8)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272623",
+          "#464540",
+          "#68665f",
+          "#8b8982",
+          "#b0aea7",
+          "#d2d1cb",
+          "#f0eeea"
+        ]
+      },
+      "hint-on-yellow": {
+        "role": "neutral",
+        "displayName": "Hint on Yellow",
+        "canonical": "oklch(34.7% 0.027 98.7)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#28271e",
+          "#47453a",
+          "#696757",
+          "#8d8a78",
+          "#b1ae9f",
+          "#d4d1c5",
+          "#f1efe4"
+        ]
+      },
+      "placeholder-grey": {
+        "role": "neutral",
+        "displayName": "Placeholder Grey",
+        "canonical": "#6b6a64",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272624",
+          "#464542",
+          "#676662",
+          "#8a8985",
+          "#afaeaa",
+          "#d2d1ce",
+          "#efeeec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Running head (searched handle); also the brand wordmark at 3.1rem and the empty-state headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A–Z letter blocks."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Listing names, history row names, runner title, AI-analysis subheads."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text, listing links, notes, meta lines (tabular numerals)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Listing sub-lines: name · location · since date."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase tracked sidebar labels, brand tagline; same voice for stamps, guide words and button labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tab-selected-bar",
+        "value": "inset 0 -4px #141414",
+        "purpose": "Selected-tab underline drawn as a rule; the system has no lifting shadows."
+      }
+    ],
+    "motion": [
+      {
+        "name": "runner-stride",
+        "value": "transform translateY(0→-3px) rotate(-3deg→4deg) .42s cubic-bezier(.16, 1, .3, 1) infinite alternate",
+        "purpose": "Runner figure while a search runs. Stops under prefers-reduced-motion."
+      },
+      {
+        "name": "runner-ground",
+        "value": "background-position 0→-12px .5s linear infinite",
+        "purpose": "Dashed ground line scrolling under the runner. Stops under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "640px",
+        "purpose": "Below: search field and button stack; field regains right border."
+      },
+      {
+        "name": "sidebar",
+        "value": "900px",
+        "purpose": "At and above: fixed 360px yellow sidebar; below: extra top padding."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Search Button",
+      "kind": "button",
+      "refersTo": "button-search",
+      "description": "Primary action, joined flush to the search field.",
+      "html": "<button class=\"ds-btn-search\">Search</button>",
+      "css": ".ds-btn-search { font-family: Archivo, sans-serif; height: 3.1rem; padding: 0 1.6rem; background: #141414; color: #f5c400; border: 2px solid #141414; border-radius: 0; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; } .ds-btn-search:hover { background: #2b2b2b; } .ds-btn-search:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }"
+    },
+    {
+      "name": "Cancel Button",
+      "kind": "button",
+      "refersTo": "button-cancel",
+      "description": "Replaces Search in the same slot while a search runs.",
+      "html": "<button class=\"ds-btn-cancel\">Cancel</button>",
+      "css": ".ds-btn-cancel { font-family: Archivo, sans-serif; height: 3.1rem; padding: 0 1.6rem; background: #c8321f; color: #fff; border: 2px solid #c8321f; border-radius: 0; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; } .ds-btn-cancel:hover { background: #a82615; border-color: #a82615; } .ds-btn-cancel:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }"
+    },
+    {
+      "name": "Joined Search Unit",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Full-width white field, 2px ink border, flush to the Search button.",
+      "html": "<div class=\"ds-search\"><input class=\"ds-search-input\" placeholder=\"Username or handle\"><button class=\"ds-search-go\">Search</button></div>",
+      "css": ".ds-search { display: flex; font-family: Archivo, sans-serif; } .ds-search-input { font-family: Archivo, sans-serif; flex: 5; height: 3.1rem; box-sizing: border-box; padding: 0 .8rem; font-size: 1.05rem; background: #fff; color: #141414; border: 2px solid #141414; border-right: 0; border-radius: 0; } .ds-search-input::placeholder { color: #6b6a64; opacity: 1; } .ds-search-input:focus-visible { outline: 2px solid #141414; outline-offset: 2px; } .ds-search-go { font-family: Archivo, sans-serif; flex: 1; height: 3.1rem; background: #141414; color: #f5c400; border: 2px solid #141414; border-radius: 0; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; } .ds-search-go:hover { background: #2b2b2b; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "description": "Run tabs over a 1px ink baseline; selected tab gets an inset 4px ink bar.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Listings (8)</button><button class=\"ds-tab\">Table</button><button class=\"ds-tab\">AI analysis</button><button class=\"ds-tab\">Errors (0)</button><button class=\"ds-tab\">Log</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 1.6rem; border-bottom: 1px solid #141414; background: #f3f2ee; } .ds-tab { font-family: Archivo, sans-serif; background: none; border: 0; padding: .4rem 0 .35rem; font-weight: 700; font-size: .95rem; color: #141414; cursor: pointer; } .ds-tab[aria-selected=\"true\"] { box-shadow: inset 0 -4px #141414; } .ds-tab:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }"
+    },
+    {
+      "name": "Stamp",
+      "kind": "chip",
+      "refersTo": "stamp",
+      "description": "Red outline state stamp: RUNNING, CANCELLED, UNFINISHED, FAILED.",
+      "html": "<span class=\"ds-stamp\">UNFINISHED</span>",
+      "css": ".ds-stamp { font-family: Archivo, sans-serif; display: inline-block; color: #c8321f; border: 2px solid #c8321f; font-weight: 800; letter-spacing: .14em; font-size: .7rem; padding: .12rem .45rem; }"
+    },
+    {
+      "name": "History Listing Row",
+      "kind": "custom",
+      "refersTo": "history-row",
+      "description": "Past search as a directory line on the yellow band, with stamp or found count, found bar and isolated delete.",
+      "html": "<div class=\"ds-hist\"><div class=\"ds-hrow\"><button class=\"ds-hbtn\"><b>dirtestzz93</b><i></i><span class=\"ds-hstamp\">CANCELLED</span>17:01</button><button class=\"ds-hx\" aria-label=\"Delete\">✕</button></div><div class=\"ds-hrow\"><button class=\"ds-hbtn\"><b>yrsaclicks</b><i></i>8 found · 14:07</button><button class=\"ds-hx\" aria-label=\"Delete\">✕</button></div><div class=\"ds-fbar\" style=\"width:80%\"></div><div class=\"ds-hrow\"><button class=\"ds-hbtn ds-hsel\"><b>TerminatedProcess</b><i></i>6 found · 14:27</button><button class=\"ds-hx\" aria-label=\"Delete\">✕</button></div></div>",
+      "css": ".ds-hist { font-family: Archivo, sans-serif; background: #f5c400; padding: .5rem 1rem; width: 320px; } .ds-hrow { display: flex; align-items: center; border-bottom: 1px solid #14141440; } .ds-hbtn { font-family: Archivo, sans-serif; flex: 1; min-width: 0; display: flex; align-items: baseline; gap: .4rem; background: transparent; border: 0; border-radius: 0; padding: .5rem .45rem; color: #141414; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; text-align: left; } .ds-hbtn:hover { background: #14141412; } .ds-hbtn:focus-visible { outline: 2px solid #141414; } .ds-hbtn b { font-variation-settings: 'wdth' 72; font-weight: 800; font-size: 1.12rem; overflow: hidden; text-overflow: ellipsis; } .ds-hbtn i { flex: 1; min-width: .8rem; border-bottom: 2px dotted currentColor; transform: translateY(-.3em); } .ds-hstamp { color: #c8321f; border: 1.5px solid currentColor; padding: 0 .3rem; font-size: .62rem; font-weight: 800; letter-spacing: .12em; line-height: 1.5; } .ds-hsel, .ds-hsel:hover { background: #141414; color: #f5c400; } .ds-hx { flex: 0 0 2rem; background: none; border: 0; color: #141414; opacity: .6; cursor: pointer; } .ds-hx:hover { opacity: 1; color: #c8321f; } .ds-fbar { height: 2px; background: #141414; margin: .15rem .45rem .4rem; }"
+    },
+    {
+      "name": "Running Head",
+      "kind": "custom",
+      "description": "Searched handle as a condensed running head with guide words, stamp and meta over a 3px ink rule.",
+      "html": "<div class=\"ds-head\"><div class=\"ds-guide\">Bluesky – YouTube</div><h1>yrsaclicks</h1><span class=\"ds-hs\">UNFINISHED</span><div class=\"ds-meta\">Mon 30 Nov 2026, 14:07 · top 500 sites · AI analysis · 8 accounts</div></div>",
+      "css": ".ds-head { font-family: Archivo, sans-serif; position: relative; display: flex; align-items: flex-end; flex-wrap: wrap; gap: .4rem 1.2rem; border-bottom: 3px solid #141414; padding: .6rem 0 .55rem; background: #f3f2ee; color: #141414; } .ds-head h1 { font-family: Archivo, sans-serif; font-variation-settings: 'wdth' 62; font-weight: 900; font-size: clamp(2.8rem, 6vw, 5rem); line-height: .86; letter-spacing: -.01em; margin: 0; } .ds-guide { position: absolute; right: 0; top: .2rem; font-variation-settings: 'wdth' 72; font-weight: 800; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; } .ds-hs { color: #c8321f; border: 2px solid #c8321f; font-weight: 800; letter-spacing: .14em; font-size: .7rem; padding: .12rem .45rem; margin-bottom: .45rem; } .ds-meta { font-size: .85rem; padding-bottom: .35rem; color: #3b3a36; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Directory Listings",
+      "kind": "custom",
+      "refersTo": "listing-entry",
+      "description": "Signature: accounts as dot-leader listings under yellow A–Z letter blocks, two columns with an ink column rule.",
+      "html": "<div class=\"ds-book\"><section><div class=\"ds-letter\">B</div><div class=\"ds-entry\"><div class=\"ds-line\"><b>Bluesky</b><i></i><a href=\"#\">bsky.app/profile/yrsaclicks</a></div><div class=\"ds-sub\">since 2026-10-25</div></div></section><section><div class=\"ds-letter\">T</div><div class=\"ds-entry\"><div class=\"ds-line\"><b>Twitter</b><i></i><a href=\"#\">twitter.com/yrsaclicks</a></div><div class=\"ds-sub\">Yrsa Clicks · Florida · since 2023-01-30</div></div><div class=\"ds-entry\"><div class=\"ds-line\"><b>TikTok</b><i></i><a href=\"#\">tiktok.com/@yrsaclicks</a></div></div></section></div>",
+      "css": ".ds-book { font-family: Archivo, sans-serif; columns: 2 14rem; column-gap: 2.5rem; column-rule: 1px solid #141414; background: #f3f2ee; color: #141414; } .ds-book section { break-inside: avoid-column; } .ds-letter { font-variation-settings: 'wdth' 62; font-weight: 900; font-size: 1.9rem; line-height: 1; background: #f5c400; display: inline-block; padding: .12rem .5rem .05rem; margin: 0 0 .25rem; } .ds-entry { padding: .32rem 0; border-bottom: 1px solid #14141418; } .ds-line { display: flex; align-items: baseline; gap: .4rem; } .ds-line b { font-variation-settings: 'wdth' 72; font-weight: 800; font-size: 1.12rem; white-space: nowrap; } .ds-line i { flex: 1; min-width: 1.5rem; border-bottom: 2px dotted #141414; transform: translateY(-.3em); } .ds-line a { color: #141414; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; font-size: .9rem; } .ds-line a:hover { text-decoration: underline; text-underline-offset: 3px; } .ds-line a:focus-visible { outline: 2px solid #141414; outline-offset: 2px; } .ds-sub { font-size: .8rem; color: #45433c; line-height: 1.35; margin-top: .1rem; }"
+    },
+    {
+      "name": "Runner Card",
+      "kind": "card",
+      "refersTo": "runner-card",
+      "description": "Shown while a search runs; the system's only animation, stopped under reduced motion.",
+      "html": "<div class=\"ds-runner\"><div class=\"ds-rfig\"><img alt=\"\" width=\"30\" height=\"30\" src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23141414' d='M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z'/></svg>\"></div><div class=\"ds-rtext\"><b>Searching yrsaclicks</b><br><span>Checking sites for yrsaclicks…</span></div></div>",
+      "css": ".ds-runner { font-family: Archivo, sans-serif; display: flex; align-items: center; gap: 1rem; padding: .9rem 1.1rem; border: 2px solid #141414; background: #fff; color: #141414; } .ds-rfig { position: relative; width: 48px; height: 40px; overflow: hidden; background: #f5c400; } .ds-rfig img { position: absolute; left: 9px; top: 3px; animation: ds-stride .42s cubic-bezier(.16, 1, .3, 1) infinite alternate; } .ds-rfig::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 2px; background: repeating-linear-gradient(90deg, #141414 0 6px, transparent 6px 12px); animation: ds-ground .5s linear infinite; } .ds-rtext { line-height: 1.3; } .ds-rtext b { font-variation-settings: 'wdth' 72; font-weight: 800; font-size: 1.15rem; } .ds-rtext span { color: #45433c; font-size: .9rem; } @keyframes ds-stride { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-3px) rotate(4deg); } } @keyframes ds-ground { to { background-position: -12px 0; } } @media (prefers-reduced-motion: reduce) { .ds-rfig img, .ds-rfig::after { animation: none; } }"
+    },
+    {
+      "name": "Brand Wordmark",
+      "kind": "custom",
+      "description": "Condensed black wordmark over a 3px ink rule at the top of the yellow band.",
+      "html": "<div class=\"ds-band\"><div class=\"ds-brand\">maigret<span>LOOK UP A USERNAME</span></div><div class=\"ds-label\">OPTIONS</div></div>",
+      "css": ".ds-band { font-family: Archivo, sans-serif; background: #f5c400; padding: 1rem; width: 320px; color: #141414; } .ds-brand { font-variation-settings: 'wdth' 62; font-weight: 900; font-size: 3.1rem; line-height: .86; letter-spacing: -.01em; border-bottom: 3px solid #141414; padding-bottom: .55rem; } .ds-brand span { display: block; font-variation-settings: 'wdth' 100; font-size: .7rem; font-weight: 700; letter-spacing: .2em; margin-top: .55rem; line-height: 1.2; } .ds-label { font-size: .7rem; font-weight: 800; letter-spacing: .2em; border-bottom: 1px solid #141414; padding: 1rem 0 .25rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Telephone Directory",
+    "overview": "Looking someone up the way everyone once did, in the book. The screen is a page of a white/yellow-pages directory: a yellow edge band (the sidebar) holds the brand and the history of past look-ups, and the main area is the open page, with the handle set as a condensed running head and every account found set as a directory listing, name, dot leader, number (here: profile link), under yellow A–Z letter blocks. It refuses both the dark hacker console and the grey SaaS dashboard.\n\nDensity is a directory's density: tight rows, hairline separators, two text columns divided by a column rule, no cards floating on shadows. Everything is flat ink on paper. Character comes from one variable typeface pushed across its width axis (condensed for names and heads, normal for reading), from rules of exactly three weights, and from one red that is only ever a rubber stamp.\n\nThe system lives inside Streamlit 1.67. Every visual decision is expressed through `.streamlit/config.toml` theme tokens, one injected `<style>` block in `ui/app.py`, and `st.html` markup. `st.html` strips inline `<svg>`, so any vector art must travel as an `<img>` data URI.",
+    "keyCharacteristics": [
+      "Yellow owns the whole sidebar; the page is a warm neutral grey; data and inputs sit on white.",
+      "Archivo only, self-hosted, variable width: 62 for display, 72 for listing names, 100 for body.",
+      "Three rule weights: hairline (1px), dotted/dashed leader (2px), heavy ink rule (3px).",
+      "Square corners everywhere, no shadows.",
+      "Red marks state (stamps) and the one destructive action (Cancel), nothing else."
+    ],
+    "rules": [
+      {
+        "name": "The Stamp Rule",
+        "body": "Red is a rubber stamp. It appears on state stamps, the Cancel button and the ✕ hover, and nowhere else: never on links, headings, counts or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Band Rule",
+        "body": "Yellow is a surface, not an accent. It fills the sidebar, letter blocks, the table header and the runner tile; it is never used for text on light grounds (only as text on ink).",
+        "section": "colors"
+      },
+      {
+        "name": "The Width Axis Rule",
+        "body": "Hierarchy is carried by width and weight, not by size alone: 62 for heads, 72 for names, 100 for reading. Never use a second typeface.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Counts, dates and times use `font-variant-numeric: tabular-nums` so history rows and meta lines align.",
+        "section": "typography"
+      },
+      {
+        "name": "The Three Rules Rule",
+        "body": "Separation uses exactly three ink weights: hairline 1px (labels, tabs baseline, column rule, row separators, avatar frames), 2px (leaders, input and button borders, stamps, runner card), and the 3px heavy rule (under the brand and the running head). Nothing in between, nothing heavier.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the sidebar fully Directory Yellow and the page Page Grey; put data and inputs on Data White.",
+      "**Do** set new lists of results as directory entries: name, 2px dotted leader, value, under A–Z letter blocks where the list is alphabetical.",
+      "**Do** use Archivo only, choosing width (62 / 72 / 100) before size to build hierarchy.",
+      "**Do** separate with the three rule weights (1px, 2px, 3px ink) and nothing else.",
+      "**Do** mark run state with an outline red stamp in tracked uppercase.",
+      "**Do** ship vector art as an `<img>` data URI and give any new animation a `prefers-reduced-motion` fallback.",
+      "**Do** style only through `.streamlit/config.toml`, the injected CSS block, and `st.html` markup."
+    ],
+    "donts": [
+      "**Don't** use red for anything but state stamps, Cancel and the delete hover.",
+      "**Don't** round corners or add drop shadows; depth is surface and rule, never lift.",
+      "**Don't** add a second typeface or set yellow text on a light ground.",
+      "**Don't** drift toward a dark hacker console or a grey SaaS dashboard.",
+      "**Don't** put inline `<svg>` in `st.html`; Streamlit strips it.",
+      "**Don't** add motion beyond the runner; the directory page itself is still."
+    ]
+  }
+}

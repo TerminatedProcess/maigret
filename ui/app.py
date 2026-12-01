@@ -8,6 +8,7 @@ Deleting a history entry moves its folder to reports/ui/.trash/.
 Start with the `ui` salias.
 """
 
+import html
 import json
 import os
 import re
@@ -29,6 +30,8 @@ LOG_TAIL = 40
 
 st.set_page_config(page_title="maigret", page_icon=":material/person_search:", layout="wide")
 
+INK, YELLOW, RED, PAGE = "#141414", "#f5c400", "#c8321f", "#f3f2ee"
+
 # Material "directions_run" (Apache-2.0), animated while a search runs. Served as
 # an <img> data URI because st.html strips inline <svg>.
 RUNNER_PATH = (
@@ -39,31 +42,149 @@ RUNNER_PATH = (
 RUNNER_IMG = (
     '<img alt="" width="30" height="30" src="data:image/svg+xml;utf8,'
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>"
-    f"<path fill='%238fb1ff' d='{RUNNER_PATH}'/></svg>\">"
+    f"<path fill='%23141414' d='{RUNNER_PATH}'/></svg>\">"
 )
 
-st.html("""
+# The telephone directory: yellow edge band (sidebar), ink type, dot leaders,
+# A–Z letter blocks, red only for state stamps. Archivo's width axis gives the
+# condensed directory voice (font-variation-settings, since Streamlit's
+# @font-face declares no font-stretch range).
+CSS = """
 <style>
-::selection { background: #3a6bd655; color: #fff; }
-* { scrollbar-color: #2c343e transparent; scrollbar-width: thin; }
-[data-testid="stSidebar"] { min-width: 340px; }
-[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"],
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"],
-[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] > div,
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] > div { justify-content: flex-start; text-align: left; }
-[data-testid="stSidebar"] h3 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
-  color: #9aa4b2; margin: 1.2rem 0 .3rem; }
-.runner { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.1rem;
-  border: 1px solid #262d36; border-radius: .5rem; background: #151a21; }
-.runner-figure { position: relative; width: 44px; height: 34px; color: #8fb1ff; overflow: hidden; }
-.runner-figure img { position: absolute; left: 7px; top: 0;
+::selection { background: YELLOW; color: INK; }
+* { scrollbar-color: #b9b7ae transparent; scrollbar-width: thin; }
+:focus-visible { outline: 2px solid INK; outline-offset: 2px; }
+.cond { font-variation-settings: "wdth" 62; }
+[data-testid="stHeaderActionElements"] { display: none; }
+[data-testid="stHeader"] { background: transparent; height: 2.4rem; }
+[data-testid="stMarkdownContainer"] code { color: INK; background: #fff; border: 1px solid #14141433; }
+
+/* yellow edge band */
+@media (min-width: 900px) {
+  [data-testid="stSidebar"][data-collapsed="false"] { width: 360px !important; min-width: 360px; }
+}
+[data-testid="stSidebarHeader"] { height: 1rem; min-height: 1rem; padding: 0; }
+.brand { font-variation-settings: "wdth" 62; font-weight: 900; font-size: 3.1rem; line-height: .86;
+  letter-spacing: -.01em; border-bottom: 3px solid INK; padding-bottom: .55rem; color: INK; }
+.brand span { display: block; font-variation-settings: "wdth" 100; font-size: .7rem; font-weight: 700;
+  letter-spacing: .2em; margin-top: .55rem; line-height: 1.2; }
+.label { font-size: .7rem; font-weight: 800; letter-spacing: .2em; color: INK;
+  border-bottom: 1px solid INK; padding: 1rem 0 .25rem; }
+.hint { font-size: .85rem; color: #3d3a2a; }
+
+/* history listings: name …… detail, isolated ✕ */
+.st-key-history { gap: 0; }
+[class*="st-key-hrow_"] { gap: 0; border-bottom: 1px solid #14141440; }
+[class*="st-key-h_"] button { background: transparent; border: 0; border-radius: 0; min-height: 0;
+  padding: .5rem .45rem; color: INK; justify-content: flex-start; width: 100%; }
+[class*="st-key-h_"] button:hover { background: #14141412; color: INK; }
+[class*="st-key-h_"] button:focus-visible { outline: 2px solid INK; }
+[class*="st-key-h_"] button > div, [class*="st-key-h_"] button > div > span,
+[class*="st-key-h_"] [data-testid="stMarkdownContainer"] { width: 100%; justify-content: flex-start; }
+[class*="st-key-hrow_"] [data-testid="stVerticalBlock"] { gap: 0; }
+[class*="st-key-hrow_"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
+[class*="st-key-hrow_"] [data-testid="stColumn"]:first-child { flex: 1 1 auto; min-width: 0; width: auto; }
+[class*="st-key-hrow_"] [data-testid="stColumn"]:last-child { flex: 0 0 2rem; min-width: 2rem; width: 2rem; }
+[class*="st-key-h_"] button p { display: flex; align-items: baseline; gap: .3rem; width: 100%;
+  margin: 0; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[class*="st-key-h_"] button p strong { order: -2; display: block; flex: 0 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; font-variation-settings: "wdth" 72; font-weight: 800;
+  font-size: 1.12rem; }
+[class*="st-key-h_"] button p::before { content: ""; order: -1; flex: 1; min-width: .25rem;
+  border-bottom: 2px dotted currentColor; transform: translateY(-.3em); }
+[class*="st-key-h_"] button p span { color: RED !important; background: none !important; border: 1.5px solid currentColor; padding: 0 .3rem;
+  font-size: .62rem; font-weight: 800; letter-spacing: .12em; line-height: 1.5; }
+[class*="st-key-h_"] [data-testid="stBaseButton-primary"],
+[class*="st-key-h_"] [data-testid="stBaseButton-primary"]:hover { background: INK; color: YELLOW; }
+[class*="st-key-h_"] button[data-testid="stBaseButton-primary"] p span { color: YELLOW !important; }
+@media (max-width: 899px) {
+  [class*="st-key-h_"] button p { flex-wrap: wrap; row-gap: .1rem; }
+  [class*="st-key-h_"] button p strong { flex: 1 1 100%; text-align: left; }
+  [class*="st-key-h_"] button p::before { display: none; }
+}
+[class*="st-key-x_"] button { opacity: .6; color: INK; }
+[class*="st-key-x_"] button:hover:not(:disabled) { opacity: 1; color: RED; }
+[class*="st-key-x_"] button:disabled { opacity: .15; }
+.fbar { height: 2px; background: INK; margin: .15rem .45rem .4rem; }
+
+/* search */
+[data-testid="stMainBlockContainer"] { padding-top: 2.6rem; }
+.st-key-q [data-testid="stTextInputRootElement"] { border: 2px solid INK; height: 3.1rem; background: #fff; }
+.st-key-q input { font-size: 1.05rem; }
+.st-key-q [data-testid="InputInstructions"] { display: none; }
+.st-key-q input::placeholder { color: #6b6a64; opacity: 1; }
+@media (min-width: 640px) { .st-key-q [data-testid="stTextInputRootElement"] { border-right: 0; } }
+[data-testid="stDecoration"] { display: none; }
+@media (max-width: 899px) { [data-testid="stMainBlockContainer"] { padding-top: 3.6rem; } }
+.st-key-go button, .st-key-cancel button { height: 3.1rem; border: 2px solid INK; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase; }
+.st-key-go button { background: INK; color: YELLOW; }
+.st-key-go button:hover { background: #2b2b2b; color: YELLOW; border-color: INK; }
+.st-key-cancel button { background: RED; color: #fff; border-color: RED; }
+.st-key-cancel button:hover { background: #a82615; color: #fff; border-color: #a82615; }
+
+/* running head */
+.head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .4rem 1.2rem;
+  border-bottom: 3px solid INK; padding: .6rem 0 .55rem; }
+.head h1 { font-family: Archivo, sans-serif; font-variation-settings: "wdth" 62; font-weight: 900;
+  font-size: clamp(2.8rem, 6vw, 5rem); line-height: .86; letter-spacing: -.01em; margin: 0; padding: 0;
+  color: INK; overflow-wrap: anywhere; }
+.head .meta { font-size: .85rem; padding-bottom: .35rem; color: #3b3a36; font-variant-numeric: tabular-nums; }
+.guide { order: -1; flex-basis: 100%; text-align: right; margin-bottom: -.3rem; font-variation-settings: "wdth" 72; font-weight: 800;
+  font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; }
+.stamp { color: RED; border: 2px solid RED; font-weight: 800; letter-spacing: .14em; font-size: .7rem;
+  padding: .12rem .45rem; margin-bottom: .45rem; }
+.note { font-size: .9rem; margin: .6rem 0 0; color: #3b3a36; }
+
+/* tabs */
+[role="tablist"] { gap: 1.6rem; border-bottom: 1px solid INK; }
+[data-testid="stTab"] { padding-bottom: .35rem; }
+[data-testid="stTab"] p { font-weight: 700; font-size: .95rem; }
+[data-testid="stTab"][aria-selected="true"] { box-shadow: inset 0 -4px INK; }
+
+/* listings: the signature move */
+.book { columns: 2 20rem; column-gap: 2.5rem; column-rule: 1px solid INK; padding-top: .3rem; }
+.book section { break-inside: avoid-column; }
+.letter { font-variation-settings: "wdth" 62; font-weight: 900; font-size: 1.9rem; line-height: 1;
+  background: YELLOW; color: INK; display: inline-block; padding: .12rem .5rem .05rem; margin: 0 0 .25rem; }
+.book section + section { margin-top: 1rem; }
+.entry { break-inside: avoid; padding: .32rem 0; border-bottom: 1px solid #14141418; }
+.line { display: flex; align-items: baseline; gap: .4rem; }
+.line b { font-variation-settings: "wdth" 72; font-weight: 800; font-size: 1.12rem; white-space: nowrap; }
+.line i { flex: 1; min-width: 1.5rem; border-bottom: 2px dotted INK; transform: translateY(-.3em); }
+.line a { color: INK; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 62%; font-size: .9rem; }
+.line a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.line img { width: 22px; height: 22px; object-fit: cover; align-self: center; border: 1px solid INK; }
+.sub { font-size: .8rem; color: #45433c; line-height: 1.35; margin-top: .1rem; }
+.errs .entry .line i { border-bottom-style: dashed; opacity: .55; }
+.errs .line span { font-size: .9rem; white-space: normal; }
+
+/* AI analysis */
+[data-testid="stTabs"] [data-testid="stMarkdownContainer"] h4,
+[data-testid="stTabs"] [data-testid="stMarkdownContainer"] h5,
+[data-testid="stTabs"] [data-testid="stMarkdownContainer"] h6 {
+  font-variation-settings: "wdth" 72; font-weight: 800; border-bottom: 1px solid INK; padding-bottom: .15rem; }
+[data-testid="stTabs"] [data-testid="stMarkdownContainer"] p { max-width: 75ch; }
+
+/* empty state */
+.empty { padding: 3rem 0 0; max-width: 46rem; }
+.empty h2 { font-family: Archivo, sans-serif; font-variation-settings: "wdth" 62; font-weight: 900;
+  font-size: clamp(3rem, 7vw, 5.5rem); line-height: .86; margin: 0 0 1rem; padding: 0; color: INK; }
+.empty p { font-size: 1.05rem; max-width: 34rem; }
+
+/* running */
+.runner { display: flex; align-items: center; gap: 1rem; padding: .9rem 1.1rem; margin-top: 1rem;
+  border: 2px solid INK; background: #fff; }
+.runner-figure { position: relative; width: 48px; height: 40px; overflow: hidden; background: YELLOW; }
+.runner-figure img { position: absolute; left: 9px; top: 3px;
   animation: runner-stride .42s cubic-bezier(.16, 1, .3, 1) infinite alternate; }
-.runner-figure::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 2px;
-  background: repeating-linear-gradient(90deg, #3a6bd6 0 6px, transparent 6px 12px);
+.runner-figure::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 2px;
+  background: repeating-linear-gradient(90deg, INK 0 6px, transparent 6px 12px);
   animation: runner-ground .5s linear infinite; }
-.runner-text { line-height: 1.35; }
-.runner-text b { font-weight: 600; }
-.runner-text span { color: #9aa4b2; font-size: .9rem; }
+.runner-text { line-height: 1.3; }
+.runner-text b { font-variation-settings: "wdth" 72; font-weight: 800; font-size: 1.15rem; }
+.runner-text span { color: #45433c; font-size: .9rem; }
 @keyframes runner-stride { from { transform: translateY(0) rotate(-3deg); }
                            to   { transform: translateY(-3px) rotate(4deg); } }
 @keyframes runner-ground { to { background-position: -12px 0; } }
@@ -71,7 +192,10 @@ st.html("""
   .runner-figure img, .runner-figure::after { animation: none; }
 }
 </style>
-""")
+"""
+for _k, _v in (("INK", INK), ("YELLOW", YELLOW), ("RED", RED), ("PAGE", PAGE)):
+    CSS = CSS.replace(_k, _v)
+st.html(CSS)
 
 
 # ── helpers ──────────────────────────────────────────────────────────────
@@ -234,6 +358,53 @@ def load_accounts(run_dir: Path) -> list[dict]:
     return rows
 
 
+def esc(text) -> str:
+    return html.escape(str(text or ""), quote=True)
+
+
+def md_escape(text: str) -> str:
+    """Usernames go into button labels, which Streamlit renders as markdown."""
+    return re.sub(r"([\\`*_{}\[\]()#+\-.!|~<>:$])", r"\\\1", text)
+
+
+def short_url(url: str) -> str:
+    return re.sub(r"^https?://(www\.)?", "", url or "").rstrip("/")
+
+
+def listings_html(rows: list[dict], show_searched: bool) -> str:
+    """Accounts as directory listings: Site …… profile, grouped under A–Z blocks."""
+    groups: dict[str, list[str]] = {}
+    for r in sorted(rows, key=lambda r: r["Site"].lower()):
+        first = r["Site"][:1].upper()
+        letter = first if first.isalpha() else "#"
+        url = r["Profile"] if r["Profile"].startswith(("http://", "https://")) else ""
+        link = (f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(short_url(url))}</a>'
+                if url else "")
+        img = r["Image"] if r["Image"].startswith("https://") else ""
+        avatar = f'<img src="{esc(img)}" alt="" loading="lazy">' if img else ""
+        sub = [r["Name"], r["Location"], r["Created"] and f"since {r['Created'][:10]}"]
+        if show_searched:
+            sub.insert(0, f"for {r['Searched']}")
+        sub_line = " · ".join(esc(x) for x in sub if x)
+        groups.setdefault(letter, []).append(
+            f'<div class="entry"><div class="line"><b>{esc(r["Site"])}</b><i></i>{link}{avatar}</div>'
+            + (f'<div class="sub">{sub_line}</div>' if sub_line else "") + "</div>")
+    body = "".join(f'<section><div class="letter">{k}</div>{"".join(v)}</section>'
+                   for k, v in sorted(groups.items()))
+    return f'<div class="book">{body}</div>'
+
+
+def errors_html(errs: list[str]) -> str:
+    rows = []
+    for e in errs:
+        head, _, rest = e.partition(":")
+        if not rest:
+            head, rest = e, ""
+        rows.append(f'<div class="entry"><div class="line"><b>{esc(head.strip())}</b><i></i>'
+                    f'<span>{esc(rest.strip())}</span></div></div>')
+    return f'<div class="book errs"><section>{"".join(rows)}</section></div>'
+
+
 def pid_alive(pid) -> bool:
     if not pid:
         return False
@@ -281,10 +452,10 @@ def progress_panel() -> None:
     log = (run_dir / "log.txt").read_text(encoding="utf-8", errors="replace")
     users = " · ".join(read_meta(run_dir).get("usernames", []))
     st.html(f'<div class="runner"><div class="runner-figure">{RUNNER_IMG}</div>'
-            f'<div class="runner-text"><b>Searching {users}</b><br>'
-            f'<span>{phase(log)}…</span></div></div>')
+            f'<div class="runner-text"><b>Searching {esc(users)}</b><br>'
+            f'<span>{esc(phase(log))}…</span></div></div>')
     tail = "\n".join(log.splitlines()[-LOG_TAIL:])
-    st.code(tail or "Waiting for output…", language=None, height=260)
+    st.code(tail or "Waiting for output…", language=None, height=260, wrap_lines=True)
 
 
 # ── results ──────────────────────────────────────────────────────────────
@@ -294,40 +465,50 @@ def show_run(run_dir: Path) -> None:
     state = run_state(run_dir, meta)
     opts = meta.get("options", {})
     users = meta.get("usernames") or [run_dir.name.rsplit("_", 1)[0]]
-    st.title(" · ".join(users))
+    rows = [] if state == "running" else load_accounts(run_dir)
 
     flags = [label for key, label in (("follow", "follow usernames"), ("cloudflare", "Cloudflare bypass"),
                                        ("vpn", "VPN"), ("ai", "AI analysis")) if opts.get(key)]
     sites = "all sites" if opts.get("all_sites") else f"top {opts.get('top_sites', '?')} sites"
-    st.caption(" · ".join([fmt_time(meta.get("started"), "%Y-%m-%d %H:%M"), sites, *flags]))
+    started = fmt_time(meta.get("started"), "%a %d %b %Y, %H:%M")
+    found = [] if state == "running" else [f"{len(rows)} account{'s' * (len(rows) != 1)}"]
+    stamp, note = {
+        "running elsewhere": ("RUNNING", "Still running in another browser tab."),
+        "cancelled": ("CANCELLED", "Cancelled before it finished; the listings may be incomplete."),
+        "unfinished": ("UNFINISHED", "This search stopped before it finished; the listings may be incomplete."),
+        "failed": ("FAILED", f"maigret exited with code {meta.get('exit_code')}. The Log tab has the details."),
+    }.get(state, ("", ""))
+    sites_sorted = sorted((r["Site"] for r in rows), key=str.lower)
+    guide = (f'<div class="guide">{esc(sites_sorted[0])} – {esc(sites_sorted[-1])}</div>'
+             if len(sites_sorted) > 1 else "")
+    st.html(f'<div class="head">{guide}<h1>{esc(" · ".join(users))}</h1>'
+            + (f'<span class="stamp">{stamp}</span>' if stamp else "")
+            + f'<div class="meta">{esc(" · ".join([started, sites, *flags, *found]))}</div></div>'
+            + (f'<p class="note">{esc(note)}</p>' if note else ""))
 
     if state == "running":
         progress_panel()
         return
-    if state == "running elsewhere":
-        st.info("This search is still running in another browser tab.", icon=":material/directions_run:")
-    elif state == "cancelled":
-        st.warning("This search was cancelled; results may be incomplete.", icon=":material/cancel:")
-    elif state == "unfinished":
-        st.warning("This search did not finish; results may be incomplete.", icon=":material/hourglass_disabled:")
-    elif state == "failed":
-        st.error(f"maigret exited with code {meta['exit_code']}. See the Log tab.", icon=":material/error:")
     for n in meta.get("notes", []):
         st.warning(n, icon=":material/info:")
 
-    rows = load_accounts(run_dir)
     ai = sorted(run_dir.glob("report_*_ai.md"))
     log_f = run_dir / "log.txt"
     log = log_f.read_text(encoding="utf-8", errors="replace") if log_f.exists() else ""
     errs = [ln[4:] for ln in log.splitlines()
             if ln.startswith("[!]") and "full list of sites" not in ln]
+    show_searched = len({r["Searched"] for r in rows}) > 1
 
-    tabs = st.tabs([f"Accounts ({len(rows)})", "AI analysis", f"Errors ({len(errs)})", "Log"])
+    tabs = st.tabs([f"Listings ({len(rows)})", "Table", "AI analysis", f"Errors ({len(errs)})", "Log"])
     with tabs[0]:
         if not rows:
-            st.info("No accounts found for this username.", icon=":material/search_off:")
+            st.html('<p class="note">No accounts listed for this username.</p>')
         else:
-            show_searched = len({r["Searched"] for r in rows}) > 1
+            st.html(listings_html(rows, show_searched))
+    with tabs[1]:
+        if not rows:
+            st.html('<p class="note">No accounts listed for this username.</p>')
+        else:
             df = pd.DataFrame(rows)
             if not show_searched:
                 df = df.drop(columns=["Searched"])
@@ -339,21 +520,21 @@ def show_run(run_dir: Path) -> None:
                     "Bio": st.column_config.TextColumn("Bio", width="large"),
                 },
             )
-    with tabs[1]:
+    with tabs[2]:
         if ai:
             st.markdown(ai_markdown(ai[0].read_text(encoding="utf-8")))
         elif opts.get("ai"):
-            st.warning("AI analysis was on but produced nothing. Check the Log tab.", icon=":material/error:")
+            st.html('<p class="note">AI analysis was on but produced nothing. The Log tab shows why.</p>')
         else:
-            st.info("AI analysis was off for this search. Turn on Local AI analysis in the sidebar.",
-                    icon=":material/psychology:")
-    with tabs[2]:
-        if errs:
-            st.markdown("\n".join(f"- {e}" for e in errs))
-        else:
-            st.write("No error summary for this search.")
+            st.html('<p class="note">AI analysis was off for this search. '
+                    'Tick Local AI analysis in the sidebar before searching.</p>')
     with tabs[3]:
-        st.code(log or "(no log)", language=None)
+        if errs:
+            st.html(errors_html(errs))
+        else:
+            st.html('<p class="note">No sites reported errors for this search.</p>')
+    with tabs[4]:
+        st.code(log or "(no log)", language=None, wrap_lines=True)
 
 
 # ── sidebar: options + history ───────────────────────────────────────────
@@ -361,7 +542,8 @@ def show_run(run_dir: Path) -> None:
 running = "job" in st.session_state
 
 with st.sidebar:
-    st.subheader("Options")
+    st.html('<div class="brand">maigret<span>LOOK UP A USERNAME</span></div>'
+            '<div class="label">OPTIONS</div>')
     opts = {
         "follow": st.checkbox("Follow found usernames", disabled=running,
                               help="Also search usernames found on profiles; skips IDs in .maigret_ignore"),
@@ -376,47 +558,56 @@ with st.sidebar:
     if not opts["all_sites"]:
         opts["top_sites"] = st.number_input("Top sites", 50, 5000, 500, step=50, disabled=running)
 
-    st.subheader("History")
+    st.html('<div class="label">HISTORY</div>')
     runs = sorted((p for p in RUNS.iterdir() if p.is_dir() and not p.name.startswith(".")),
                   key=lambda p: read_meta(p).get("started") or p.name.rsplit("_", 1)[-1],
                   reverse=True) if RUNS.exists() else []
     if not runs:
-        st.caption("Your searches will be listed here.")
+        st.html('<p class="hint">Your searches will be listed here.</p>')
+    entries = []
     for r in runs:
         m = read_meta(r)
         state = run_state(r, m)
-        users = " ".join(m.get("usernames") or [r.name.rsplit("_", 1)[0]])
-        detail = {"running": "running…", "running elsewhere": "running in another tab",
-                  "cancelled": "cancelled", "unfinished": "unfinished",
-                  "failed": "failed"}.get(state, f"{len(load_accounts(r))} found")
-        started = m.get("started") or ""
-        today = started.startswith(datetime.now().strftime("%Y%m%d"))
-        label = f"{users} · {detail} · {fmt_time(started, '%H:%M' if today else '%b %d')}"
-        c1, c2 = st.columns([7, 1], gap="small", vertical_alignment="center")
-        if c1.button(label, key=f"h_{r.name}", width="stretch",
-                     type="primary" if st.session_state.get("selected") == str(r) else "secondary"):
-            st.session_state.selected = str(r)
-            st.rerun()
-        if c2.button("", key=f"x_{r.name}", icon=":material/close:", type="tertiary",
-                     help="Delete this search (moved to reports/ui/.trash)", disabled=state.startswith("running")):
-            delete_run(r)
-            st.rerun()
+        n_found = None if state != "done" else len(load_accounts(r))
+        entries.append((r, m, state, n_found))
+    most = max([n for *_, n in entries if n] or [1])
+    with st.container(key="history", gap=None):
+        for r, m, state, n_found in entries:
+            users = " ".join(m.get("usernames") or [r.name.rsplit("_", 1)[0]])
+            stamp = {"running": "RUNNING", "running elsewhere": "RUNNING", "cancelled": "CANCELLED",
+                     "unfinished": "UNFINISHED", "failed": "FAILED"}.get(state)
+            started = m.get("started") or ""
+            today = started.startswith(datetime.now().strftime("%Y%m%d"))
+            when = fmt_time(started, "%H:%M" if today else "%b %d")
+            detail = f":red[{stamp}] {when}" if stamp else f"{n_found} found · {when}"
+            with st.container(key=f"hrow_{r.name}", gap=None):
+                c1, c2 = st.columns([9, 1], gap=None, vertical_alignment="center")
+                if c1.button(f"**{md_escape(users)}** {detail}", key=f"h_{r.name}", width="stretch",
+                             type="primary" if st.session_state.get("selected") == str(r) else "secondary"):
+                    st.session_state.selected = str(r)
+                    st.rerun()
+                if c2.button("", key=f"x_{r.name}", icon=":material/close:", type="tertiary",
+                             help="Delete this search (moved to reports/ui/.trash)",
+                             disabled=state.startswith("running")):
+                    delete_run(r)
+                    st.rerun()
+                if n_found:
+                    c1.html(f'<div class="fbar" style="width:{max(4, round(100 * n_found / most))}%"></div>')
 
 
 # ── main: search + selected result ───────────────────────────────────────
 
 with st.form("search", border=False):
-    c1, c2 = st.columns([5, 1])
-    query = c1.text_input("Username", placeholder="Username or handle (separate several with spaces)",
-                          label_visibility="collapsed", disabled=running)
+    c1, c2 = st.columns([5, 1], gap=None)
+    query = c1.text_input("Username", placeholder="Username or handle",
+                          label_visibility="collapsed", disabled=running, key="q")
     # The Search button becomes Cancel while a search runs, and flips back when it ends.
     if running:
         go = False
-        cancel = c2.form_submit_button("Cancel", icon=":material/stop_circle:", width="stretch")
+        cancel = c2.form_submit_button("Cancel", key="cancel", icon=":material/stop_circle:", width="stretch")
     else:
         cancel = False
-        go = c2.form_submit_button("Search", type="primary", icon=":material/search:",
-                                   width="stretch")
+        go = c2.form_submit_button("Search", key="go", type="primary", width="stretch")
 
 if cancel:
     finish_job(cancelled=True)
@@ -424,7 +615,7 @@ if cancel:
 if go:
     users = query.split()
     if not users:
-        st.warning("Enter a username to search.", icon=":material/edit:")
+        st.html('<p class="note">Type a username or handle first.</p>')
     else:
         start_search(users, dict(opts))
         st.rerun()
@@ -433,5 +624,6 @@ selected = st.session_state.get("selected")
 if selected and Path(selected).is_dir():
     show_run(Path(selected))
 else:
-    st.info("Enter a username above to search. Past searches appear under History in the sidebar.",
-            icon=":material/person_search:")
+    st.html('<div class="empty"><h2>Look someone up.</h2>'
+            '<p>Type a username or handle above and press Search. Separate several with spaces. '
+            'Every search is kept in the yellow column on the left; open one to read its listings again.</p></div>')
